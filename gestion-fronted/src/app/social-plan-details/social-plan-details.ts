@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { SocialPlanService, SocialPlan } from '../service/social-plan';
 import { Auth } from '../service/auth';
 import Swal from 'sweetalert2';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-social-plan-details',
@@ -22,10 +23,14 @@ export class SocialPlanDetails implements OnInit {
     private socialPlanService: SocialPlanService,
     public auth: Auth,
     private cdr: ChangeDetectorRef,
+    private sanitizer: DomSanitizer,
   ) {}
 
+  getHtml(description: string): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(description);
+  }
+
   ngOnInit(): void {
-    // Leemos el ID del plan de la URL
     this.planId = Number(this.route.snapshot.paramMap.get('planId'));
     this.loadPlan();
   }
@@ -44,7 +49,6 @@ export class SocialPlanDetails implements OnInit {
     });
   }
 
-  // Lógica de Roles
   isOwner(plan: SocialPlan): boolean {
     return plan.owner.id === this.auth.getStudentId();
   }
@@ -62,7 +66,6 @@ export class SocialPlanDetails implements OnInit {
     return !this.isOwner(plan) && this.isParticipant(plan);
   }
 
-  // Acciones
   joinPlan(): void {
     this.socialPlanService.addParticipant(this.planId, this.auth.getStudentId()).subscribe({
       next: (updatedPlan): void => {

@@ -4,11 +4,12 @@ import { Student } from '../module/student';
 import { ActivatedRoute } from '@angular/router';
 import { Auth} from '../service/auth';
 import Swal from 'sweetalert2';
+import { FormsModule } from '@angular/forms';
 import { StudentService} from '../service/student.service';
 
 
 @Component({
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   selector: 'app-student-list',
   standalone: true,
   styleUrl: './student-list.css',
@@ -16,6 +17,7 @@ import { StudentService} from '../service/student.service';
 })
 export class StudentList implements OnInit {
   students: Student[] = [];
+  searchTerm: string = '';
 
   constructor(
     private route: ActivatedRoute,
@@ -54,6 +56,28 @@ export class StudentList implements OnInit {
           },
         });
       }
+    });
+  }
+
+  searchStudent() {
+    if (!this.searchTerm) return;
+    this.studentService.searchStudent(this.searchTerm).subscribe({
+      next: (data: Student[]) => {
+        this.students = data;
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => console.error('Search error:', err),
+    });
+  }
+
+  getStudents(): void {
+    this.searchTerm = '';
+    this.studentService.getStudents().subscribe({
+      next: (data: Student[]) => {
+        this.students = data.filter((s: Student): boolean => s.role !== 'Admin');
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => console.error('Error reloading the list:', err),
     });
   }
 }

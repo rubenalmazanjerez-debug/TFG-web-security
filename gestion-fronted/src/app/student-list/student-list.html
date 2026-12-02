@@ -1,4 +1,10 @@
 <h2>Student List</h2>
+<div class="d-flex mb-3 mt-3" style="gap: 10px;">
+  <input type="text" class="form-control" placeholder="Search student by name..."
+         [(ngModel)]="searchTerm" name="searchTerm">
+  <button class="btn btn-primary" type="button" (click)="searchStudent()">Search</button>
+  <button class="btn btn-secondary" type="button" (click)="searchTerm=''; getStudents()">Clear</button>
+</div>
 <table class="table">
   <thead>
   <tr>

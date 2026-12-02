@@ -11,6 +11,7 @@
 
       <div class="card-body">
         <p class="lead">{{ plan.description }}</p>
+        <p class="lead" [innerHTML]="getHtml(plan.description)"></p>
 
         <p class="mb-2">
           <strong>Owner:</strong> {{ plan.owner.name }} {{ plan.owner.surname }}
