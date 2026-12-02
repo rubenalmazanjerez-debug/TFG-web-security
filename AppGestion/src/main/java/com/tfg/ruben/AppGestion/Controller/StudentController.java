@@ -14,6 +14,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
+
 @RestController
 @RequestMapping("/api/v1/student")
 @CrossOrigin(origins = "http://localhost:4200")
@@ -24,6 +28,19 @@ public class StudentController {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    @GetMapping("/search")
+    public List<Student> searchStudent(@RequestParam String name) {
+        String queryStr = "SELECT * FROM student WHERE name = '" + name + "'";
+        Query query = entityManager.createNativeQuery(queryStr, Student.class);
+
+        @SuppressWarnings("unchecked")
+        List<Student> results = query.getResultList();
+        return results;
+    }
 
     @GetMapping("")
     public List<Student> findAllStudents(){

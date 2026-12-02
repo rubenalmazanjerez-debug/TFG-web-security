@@ -36,7 +36,7 @@ public class SocialPlan
             joinColumns = @JoinColumn(name = "social_plan_id"),
             inverseJoinColumns = @JoinColumn(name = "student_id")
     )
-    private List<Student> usertList;
+    private List<Student> userList;
 
     public SocialPlan(){
     }
@@ -97,10 +97,10 @@ public class SocialPlan
     }
 
     public List<Student> getUserList() {
-        return usertList;
+        return userList;
     }
 
     public void setUserList(List<Student> usertList) {
-        this.usertList = usertList;
+        this.userList = usertList;
     }
 }

@@ -18,7 +18,7 @@ public class Student {
     private String email;
 
     @Column(name="password", length = 250, nullable = false)
-    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    //@JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     @Column(name= "surname",length = 50, nullable = false)
