@@ -62,14 +62,14 @@ public class StudentController {
         return ResponseEntity.ok(student);
     }
 
-    @GetMapping("/email/{email}")
+    /*@GetMapping("/email/{email}")
     public ResponseEntity<Student> getStudentByEmail(@PathVariable String email){
         Student student = this.studentServer.findStudentByEmail(email);
         if(student == null){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No Student with email: " + email);
         }
         return ResponseEntity.ok(student);
-    }
+    }*/
 
     @PutMapping("/{id}")
     public ResponseEntity<Student> updateStudentById(@PathVariable Long id,@RequestBody Student studentInfo) {
@@ -107,7 +107,7 @@ public class StudentController {
         }
     }
 
-    @PostMapping("/login")
+    /*@PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> credentials){
         String email = credentials.get("email");
         String password = credentials.get("password");
@@ -119,5 +119,5 @@ public class StudentController {
 
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Incorrect email or password");
-    }
+    }*/
 }
