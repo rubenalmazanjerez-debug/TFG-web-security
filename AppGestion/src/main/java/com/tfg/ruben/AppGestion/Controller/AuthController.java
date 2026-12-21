@@ -8,7 +8,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
-        import java.util.Map;
+import java.util.Map;
+import com.tfg.ruben.AppGestion.Security.JwtService;
+import java.util.HashMap;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -21,6 +23,9 @@ public class AuthController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private JwtService jwtService;
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> credentials) {
         String email = credentials.get("email");
@@ -29,7 +34,19 @@ public class AuthController {
         Student student = this.studentServer.findStudentByEmail(email);
 
         if (student != null && this.passwordEncoder.matches(password, student.getPassword())) {
-            return ResponseEntity.ok(Map.of("message", "Succesfull login", "student", student));
+            // Generar token con claims personalizados
+            Map<String, Object> extraClaims = new HashMap<>();
+            extraClaims.put("id", student.getId());
+            extraClaims.put("role", student.getRole().name());
+
+            String token = jwtService.generateToken(student.getEmail(), extraClaims);
+
+            // Devolver token y datos del estudiante (sin contraseña)
+            Map<String, Object> response = new HashMap<>();
+            response.put("token", token);
+            response.put("student", student);
+
+            return ResponseEntity.ok(response);
         }
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Incorrect email or password");
     }
