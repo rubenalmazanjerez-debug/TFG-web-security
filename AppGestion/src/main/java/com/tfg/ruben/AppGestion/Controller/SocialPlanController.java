@@ -9,12 +9,11 @@ import com.tfg.ruben.AppGestion.Service.StudentServer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -31,8 +30,16 @@ public class SocialPlanController {
     @Autowired
     private ActivityServer activityServer;
 
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> getAuthDetails(Authentication authentication) {
+        if (authentication == null || !(authentication.getDetails() instanceof Map<?, ?>)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication details not found");
+        }
+        return (Map<String, Object>) authentication.getDetails();
+    }
+
     @GetMapping
-    public List<SocialPlan> findAll() {
+    public java.util.List<SocialPlan> findAll() {
         return socialPlanServer.findAllSocialPlan();
     }
 
@@ -46,26 +53,48 @@ public class SocialPlanController {
     }
 
     @PostMapping
-    public ResponseEntity<SocialPlan> create(@RequestBody SocialPlan socialPlan) {
-        if (socialPlan.getOwner() == null || socialPlan.getOwner().getId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Owner is required");
-        }
-        Student ownerFromDB = this.studentServer.findStudentById(socialPlan.getOwner().getId());
+    public ResponseEntity<SocialPlan> create(
+            @RequestBody SocialPlan socialPlan,
+            Authentication authentication) {
 
-        if(ownerFromDB == null){
+        Map<String, Object> details = getAuthDetails(authentication);
+        Long currentId = Long.valueOf(details.get("id").toString());
+
+        // Forzamos que el owner sea el usuario autenticado (Admin) y no el id del JSON
+        Student ownerFromDB = this.studentServer.findStudentById(currentId);
+        if (ownerFromDB == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Owner not found");
         }
-
         socialPlan.setOwner(ownerFromDB);
         return ResponseEntity.ok(this.socialPlanServer.saveSocialPlan(socialPlan));
     }
 
     @PutMapping("/{planId}/add-participant/{studentId}")
-    public ResponseEntity<SocialPlan> addParticipant(@PathVariable Long planId, @PathVariable Long studentId) {
+    public ResponseEntity<SocialPlan> addParticipant(
+            @PathVariable Long planId,
+            @PathVariable Long studentId,
+            Authentication authentication) {
+
+        Map<String, Object> details = getAuthDetails(authentication);
+        Long currentId = Long.valueOf(details.get("id").toString());
+        String currentRole = details.get("role").toString();
+
+        // Un Admin NO puede apuntarse ni apuntar a nadie a un plan
+        if ("Admin".equals(currentRole)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Admins cannot join plans or add participants");
+        }
+
+        // Un User solo puede apuntarse a sí mismo
+        if (!currentId.equals(studentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You can only join a plan as yourself");
+        }
+
         SocialPlan plan = this.socialPlanServer.findSocialPlanById(planId);
         Student student = this.studentServer.findStudentById(studentId);
 
-        if (plan == null || student == null){
+        if (plan == null || student == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan and student are required");
         }
 
@@ -77,7 +106,23 @@ public class SocialPlanController {
     }
 
     @PutMapping("/{planId}/remove-participant/{studentId}")
-    public ResponseEntity<SocialPlan> removeParticipant(@PathVariable Long planId, @PathVariable Long studentId) {
+    public ResponseEntity<SocialPlan> removeParticipant(
+            @PathVariable Long planId,
+            @PathVariable Long studentId,
+            Authentication authentication) {
+
+        Map<String, Object> details = getAuthDetails(authentication);
+        Long currentId = Long.valueOf(details.get("id").toString());
+        String currentRole = details.get("role").toString();
+
+        // Permitido si:
+        //  - Un Admin desapunta a un user del plan
+        //  - Un User se desapunta a sí mismo
+        if (!"Admin".equals(currentRole) && !currentId.equals(studentId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You can only leave the plan yourself");
+        }
+
         SocialPlan plan = this.socialPlanServer.findSocialPlanById(planId);
         Student student = this.studentServer.findStudentById(studentId);
 
@@ -99,7 +144,7 @@ public class SocialPlanController {
         SocialPlan plan = this.socialPlanServer.findSocialPlanById(planId);
         Activity activity = this.activityServer.findActivityById(activityId);
 
-        if (plan == null || activity == null){
+        if (plan == null || activity == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Plan and activity are required");
         }
 
@@ -111,14 +156,21 @@ public class SocialPlanController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, Boolean>> delete(@PathVariable Long id, @RequestParam Long requesterId) {
+    public ResponseEntity<Map<String, Boolean>> delete(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        Map<String, Object> details = getAuthDetails(authentication);
+        Long currentId = Long.valueOf(details.get("id").toString());
+        String currentRole = details.get("role").toString();
 
         SocialPlan plan = this.socialPlanServer.findSocialPlanById(id);
         if (plan == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "There is no Plan with such id");
         }
 
-        if (!plan.getOwner().getId().equals(requesterId)) {
+        // Solo Admin o el owner pueden borrar (SecurityConfig ya exige Admin, esto es defensa extra)
+        if (!"Admin".equals(currentRole) || !plan.getOwner().getId().equals(currentId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the owner can delete this plan");
         }
 
