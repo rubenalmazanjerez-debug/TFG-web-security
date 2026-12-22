@@ -25,7 +25,8 @@ export class Login {
     this.errorMessage = '';
     this.auth.login(this.credentials).subscribe({
       next: (res): void => {
-        localStorage.setItem('student', JSON.stringify(res));
+        localStorage.setItem('token', res.token);
+        localStorage.setItem('student', JSON.stringify(res.student));
         this.router.navigate(['/', res.student.id, 'social-plans']);
       },
       error: () => {

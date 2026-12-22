@@ -1,5 +1,5 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, Inject, PLATFORM_ID } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { Student } from '../module/student';
 import { Auth } from '../service/auth';
@@ -20,15 +20,42 @@ export class MyProfile implements OnInit {
     private router: Router,
     private auth: Auth,
     private studentService: StudentService,
+    @Inject(PLATFORM_ID) private platformId: Object,
   ) {}
 
   ngOnInit(): void {
-    const stored = localStorage.getItem('student');
-    if (stored) {
-      this.student = JSON.parse(stored).student;
-    } else {
+    if (!this.auth.isLoggedIn()) {
       this.router.navigate(['/login']);
+      return;
     }
+
+    const id = this.auth.getStudentId();
+    if (!id) {
+      this.router.navigate(['/login']);
+      return;
+    }
+
+    this.studentService.getStudentById(id).subscribe({
+      next: (data: Student) => {
+        this.student = data;
+
+        // Opcional: mantener actualizado el objeto student en localStorage
+        if (isPlatformBrowser(this.platformId)) {
+          localStorage.setItem('student', JSON.stringify(data));
+        }
+      },
+      error: (err) => {
+        console.error('Error loading profile:', err);
+
+        // Si el token ha caducado o es inválido (401/403), cerramos sesión
+        if (err.status === 401 || err.status === 403) {
+          this.auth.logout();
+          this.router.navigate(['/login']);
+        } else {
+          Swal.fire('Error', 'Could not load your profile', 'error');
+        }
+      },
+    });
   }
 
   goToUpdate(): void {

@@ -18,7 +18,7 @@ import { RouterModule} from '@angular/router';
 })
 export class SocialPlanList implements OnInit {
   plans: SocialPlan[] = [];
-  
+
   showForm: boolean = false;
 
   newPlan: SocialPlan = {
@@ -84,13 +84,7 @@ export class SocialPlanList implements OnInit {
       return;
     }
 
-    let studentId = 0;
-    if (isPlatformBrowser(this.platformId)) {
-      const stored = localStorage.getItem('student');
-      if (stored) {
-        studentId = JSON.parse(stored).student.id;
-      }
-    }
+    const studentId = this.auth.getStudentId();
 
     if (!studentId) {
       Swal.fire('Error', 'We could not adress the logged user', 'error');
@@ -190,10 +184,7 @@ export class SocialPlanList implements OnInit {
 
   getCurrentUserId(): number {
     if (isPlatformBrowser(this.platformId)) {
-      const stored = localStorage.getItem('student');
-      if (stored) {
-        return JSON.parse(stored).student.id;
-      }
+        return this.auth.getStudentId();
     }
     return 0;
   }

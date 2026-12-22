@@ -16,7 +16,7 @@ export const authGuard: CanActivateFn = (route) => {
   const currentStudentId = authService.getStudentId();
 
   if (idStudentParam === null || isNaN(idStudentFromUrl) || idStudentFromUrl !== currentStudentId) {
-    router.navigate(['/', currentStudentId, 'students']);
+    router.navigate(['/', currentStudentId, 'social-plans']);
     return false;
   }
 

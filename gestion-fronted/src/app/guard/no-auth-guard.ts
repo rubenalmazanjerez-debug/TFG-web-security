@@ -15,7 +15,7 @@ export const noAuthGuard: CanActivateFn = () => {
 
   // Si el usuario YA está logueado, lo redirigimos a /students
   if (authService.isLoggedIn()) {
-    router.navigate(['/students']);
+    router.navigate(['/', authService.getStudentId(), 'social-plans']);
     return false;
   }
 
