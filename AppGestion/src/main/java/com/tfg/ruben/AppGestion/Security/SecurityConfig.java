@@ -3,6 +3,7 @@ package com.tfg.ruben.AppGestion.Security;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -22,28 +23,38 @@ import java.util.List;
 @EnableWebSecurity
 public class SecurityConfig {
 
-    @Autowired
-    private JwtAuthenticationFilter jwtAuthFilter;
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthFilter) throws Exception {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)) // <-- Importante para JWT
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/login", "/api/v1/student").permitAll() // Endpoints públicos
-                        .requestMatchers("/api/v1/student/**").hasRole("Admin") // Solo Admin puede gestionar estudiantes
-                        .requestMatchers("/api/v1/social-plan/**").authenticated() // Cualquier usuario autenticado
+                        // Públicos: login y registro
+                        .requestMatchers(HttpMethod.POST, "/api/v1/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/student").permitAll()
+
+                        // Solo Admin: listado completo, búsqueda y creación/borrado de planes
+                        .requestMatchers(HttpMethod.GET, "/api/v1/student").hasRole("Admin")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/student/search").hasRole("Admin")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/social-plan").hasRole("Admin")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/social-plan/**").hasRole("Admin")
+
+                        // Actividades: gestión solo Admin
+                        .requestMatchers(HttpMethod.POST, "/api/v1/activity").hasRole("Admin")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/activity/**").hasRole("Admin")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/activity/**").hasRole("Admin")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/social-plan/*/add-activity/*").hasRole("Admin")
+
+                        // Resto: autenticados (perfil propio, ver planes, unirse/salir)
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
-
         return http.build();
     }
 

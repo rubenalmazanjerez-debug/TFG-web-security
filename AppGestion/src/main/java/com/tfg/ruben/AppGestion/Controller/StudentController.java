@@ -1,11 +1,13 @@
 package com.tfg.ruben.AppGestion.Controller;
 
+import com.tfg.ruben.AppGestion.Entity.Role;
 import com.tfg.ruben.AppGestion.Entity.Student;
 import com.tfg.ruben.AppGestion.Service.StudentServer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -49,12 +51,25 @@ public class StudentController {
 
     @PostMapping("")
     public Student saveStudent(@RequestBody Student student){
+        student.setRole(Role.User);
         student.setPassword(this.passwordEncoder.encode(student.getPassword()));
         return this.studentServer.saveStudent(student);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Student> getStudentById(@PathVariable Long id) {
+    public ResponseEntity<Student> getStudentById(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        Map<String, Object> details = getAuthDetails(authentication);
+        Long currentId = Long.valueOf(details.get("id").toString());
+        String currentRole = details.get("role").toString();
+
+        if (!currentId.equals(id) && !"Admin".equals(currentRole)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You can only view your own profile");
+        }
+
         Student student = this.studentServer.findStudentById(id);
         if (student == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No Student with id: " + id);
@@ -72,7 +87,21 @@ public class StudentController {
     }*/
 
     @PutMapping("/{id}")
-    public ResponseEntity<Student> updateStudentById(@PathVariable Long id,@RequestBody Student studentInfo) {
+    public ResponseEntity<Student> updateStudentById(
+            @PathVariable Long id,
+            @RequestBody Student studentInfo,
+            Authentication authentication) {
+
+        Map<String, Object> details = getAuthDetails(authentication);
+        Long currentId = Long.valueOf(details.get("id").toString());
+        String currentRole = details.get("role").toString();
+
+        // Un User solo puede editar su propio perfil. Un Admin puede editar cualquiera.
+        if (!currentId.equals(id) && !"Admin".equals(currentRole)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You can only update your own profile");
+        }
+
         Student student = this.studentServer.findStudentById(id);
         if (student == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No Student with id: " + id);
@@ -83,7 +112,8 @@ public class StudentController {
         student.setEmail(studentInfo.getEmail());
         student.setSurname(studentInfo.getSurname());
 
-        if(studentInfo.getPassword() != null && !studentInfo.getPassword().isEmpty()){
+        // Importante: NO se toca el role aquí, para evitar que un User se haga Admin por PUT.
+        if (studentInfo.getPassword() != null && !studentInfo.getPassword().isEmpty()) {
             student.setPassword(this.passwordEncoder.encode(studentInfo.getPassword()));
         }
 
@@ -92,10 +122,25 @@ public class StudentController {
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, Boolean >> deleteStudent(@PathVariable Long id){
-        if(this.studentServer.findStudentById(id)==null){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "There is no Student with such id: "+ id);
+    public ResponseEntity<Map<String, Boolean>> deleteStudent(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        Map<String, Object> details = getAuthDetails(authentication);
+        Long currentId = Long.valueOf(details.get("id").toString());
+        String currentRole = details.get("role").toString();
+
+        // Un User solo puede borrar su propia cuenta. Un Admin puede borrar usuarios desde Student List.
+        if (!currentId.equals(id) && !"Admin".equals(currentRole)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You can only delete your own account");
         }
+
+        if (this.studentServer.findStudentById(id) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "There is no Student with such id: " + id);
+        }
+
         try {
             this.studentServer.deleteStudent(id);
             Map<String, Boolean> response = new HashMap<>();
@@ -105,6 +150,14 @@ public class StudentController {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Cannot delete account. You are participating in or own Social Plans. Please leave or delete your plans first.");
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> getAuthDetails(Authentication authentication) {
+        if (authentication == null || !(authentication.getDetails() instanceof Map<?, ?>)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication details not found");
+        }
+        return (Map<String, Object>) authentication.getDetails();
     }
 
     /*@PostMapping("/login")
