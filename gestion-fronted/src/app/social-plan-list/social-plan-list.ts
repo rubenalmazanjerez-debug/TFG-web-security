@@ -10,9 +10,7 @@ import { RouterModule} from '@angular/router';
 @Component({
   selector: 'app-social-plan-list',
   standalone: true,
-  imports: [CommonModule,
-            FormsModule,
-            RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './social-plan-list.html',
   styleUrl: './social-plan-list.css',
 })
@@ -26,7 +24,7 @@ export class SocialPlanList implements OnInit {
     description: '',
     owner: { id: 0 },
     userList: [],
-    activityList: []
+    activityList: [],
   };
 
   tempActivities: Activity[] = [];
@@ -161,7 +159,7 @@ export class SocialPlanList implements OnInit {
       cancelButtonText: 'Cancel',
     }).then((result) => {
       if (result.isConfirmed) {
-        this.socialPlanService.delete(id, this.getCurrentUserId()).subscribe({
+        this.socialPlanService.delete(id).subscribe({
           next: () => {
             this.plans = this.plans.filter((p) => p.id !== id);
             this.cdr.detectChanges();
@@ -184,7 +182,7 @@ export class SocialPlanList implements OnInit {
 
   getCurrentUserId(): number {
     if (isPlatformBrowser(this.platformId)) {
-        return this.auth.getStudentId();
+      return this.auth.getStudentId();
     }
     return 0;
   }
@@ -199,7 +197,7 @@ export class SocialPlanList implements OnInit {
   }
 
   canJoin(plan: SocialPlan): boolean {
-    return !this.isOwner(plan) && !this.isParticipant(plan);
+    return !this.auth.isAdmin() && !this.isOwner(plan) && !this.isParticipant(plan);
   }
 
   canLeave(plan: SocialPlan): boolean {

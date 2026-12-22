@@ -22,11 +22,11 @@ export class UpdateStudent {
     private studentService: StudentService,
     private router: Router,
     private route: ActivatedRoute,
-    private auth: Auth
+    private auth: Auth,
   ) {}
 
   ngOnInit(): void {
-    this.id = this.route.snapshot.params['id'];
+    this.id = Number(this.route.snapshot.params['id']);
     this.studentService
       .getStudentById(this.id)
       .pipe(
@@ -42,7 +42,16 @@ export class UpdateStudent {
   }
 
   goToStudentList() {
-    this.router.navigate(['/', this.auth.getStudentId(), 'students']);
+    const currentId = this.auth.getStudentId();
+
+    if (this.auth.isAdmin() && this.id !== currentId) {
+      this.router.navigate(['/', currentId, 'students']);
+    } else if (this.id === currentId) {
+      this.router.navigate(['/', currentId, 'my-profile']);
+    } else {
+      this.router.navigate(['/', currentId, 'social-plans']);
+    }
+
     Swal.fire(
       'Student updated',
       `The student ${this.student.name} has been updated with success`,

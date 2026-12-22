@@ -43,14 +43,17 @@ export class SocialPlanService {
   }
 
   removeParticipant(planId: number, studentId: number): Observable<SocialPlan> {
-    return this.http.put<SocialPlan>(`${this.apiUrl}/${planId}/remove-participant/${studentId}`, {},);
+    return this.http.put<SocialPlan>(
+      `${this.apiUrl}/${planId}/remove-participant/${studentId}`,
+      {},
+    );
   }
 
   addActivity(planId: number, activityId: number): Observable<SocialPlan> {
     return this.http.put<SocialPlan>(`${this.apiUrl}/${planId}/add-activity/${activityId}`, {});
   }
 
-  delete(id: number, requesterId: number): Observable<any> {
-    return this.http.delete(`${this.apiUrl}/${id}?requesterId=${requesterId}`);
+  delete(id: number): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/${id}`);
   }
 }

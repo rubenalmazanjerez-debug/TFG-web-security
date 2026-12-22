@@ -59,7 +59,7 @@ export class SocialPlanDetails implements OnInit {
   }
 
   canJoin(plan: SocialPlan): boolean {
-    return !this.isOwner(plan) && !this.isParticipant(plan);
+    return !this.auth.isAdmin() && !this.isOwner(plan) && !this.isParticipant(plan);
   }
 
   canLeave(plan: SocialPlan): boolean {

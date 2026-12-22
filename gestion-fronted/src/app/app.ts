@@ -1,18 +1,11 @@
-import { Component, signal, Inject, PLATFORM_ID } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, RouterModule, Router } from '@angular/router';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { Auth } from './service/auth';
-
 
 @Component({
   standalone: true,
-  imports: [
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    CommonModule,
-    RouterModule
-  ],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CommonModule, RouterModule],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
@@ -20,28 +13,17 @@ import { Auth } from './service/auth';
 export class App {
   protected readonly title = signal('Social Plans');
 
-  constructor(public auth: Auth,
-              private router: Router,
-              @Inject(PLATFORM_ID) private platformId: Object) {}
+  constructor(
+    public auth: Auth,
+    private router: Router,
+  ) {}
 
-  logout(){
+  logout(): void {
     this.auth.logout();
-    this.router.navigate(['/login'])
+    this.router.navigate(['/login']);
   }
 
   getCurrentStudentId(): number {
-    if (isPlatformBrowser(this.platformId)) {
-      const stored = localStorage.getItem('student');
-      if (stored) {
-        try {
-          const parsed = JSON.parse(stored);
-          return parsed.student?.id || 0;
-        } catch {
-          return 0;
-        }
-      }
-    }
-    return 0;
+    return this.auth.getStudentId();
   }
-
 }

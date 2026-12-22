@@ -31,6 +31,6 @@ export class StudentService {
   }
 
   searchStudent(name: string): Observable<Student[]> {
-    return this.http.get<Student[]>(`${this.apiUrl}/search?name=${name}`);
+    return this.http.get<Student[]>(`${this.apiUrl}/search?name=${encodeURIComponent(name)}`);
   }
 }

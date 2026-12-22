@@ -1,4 +1,4 @@
-import { Component, OnInit, Inject, PLATFORM_ID } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, Inject, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { Student } from '../module/student';
@@ -20,6 +20,7 @@ export class MyProfile implements OnInit {
     private router: Router,
     private auth: Auth,
     private studentService: StudentService,
+    private cdr: ChangeDetectorRef,
     @Inject(PLATFORM_ID) private platformId: Object,
   ) {}
 
@@ -39,15 +40,15 @@ export class MyProfile implements OnInit {
       next: (data: Student) => {
         this.student = data;
 
-        // Opcional: mantener actualizado el objeto student en localStorage
         if (isPlatformBrowser(this.platformId)) {
           localStorage.setItem('student', JSON.stringify(data));
         }
+
+        this.cdr.detectChanges(); 
       },
       error: (err) => {
         console.error('Error loading profile:', err);
 
-        // Si el token ha caducado o es inválido (401/403), cerramos sesión
         if (err.status === 401 || err.status === 403) {
           this.auth.logout();
           this.router.navigate(['/login']);

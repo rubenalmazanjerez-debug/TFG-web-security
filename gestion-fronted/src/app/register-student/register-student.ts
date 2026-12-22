@@ -27,7 +27,7 @@ export class RegisterStudent implements OnInit {
     this.studentService.registerStudent(this.student).pipe(
       tap(dato => {
       console.log(dato);
-      this.goToStudentList();
+      this.goToLogin();
     }),
       catchError(error => {
         console.log(error);
@@ -36,8 +36,8 @@ export class RegisterStudent implements OnInit {
     ).subscribe();
   }
 
-  goToStudentList(){
-    this.router.navigate(['/students'])
+  goToLogin(){
+    this.router.navigate(['/login'])
     Swal.fire(
       'Student registered',
       `The student ${this.student.name} has been registered with success`,
