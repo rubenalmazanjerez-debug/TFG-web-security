@@ -59,7 +59,7 @@
               @for (a of plan.activityList; track a.id) {
                 <li class="list-group-item px-0">
                   <h5 class="mb-1 text-primary">{{ a.name }}</h5>
-                  <p class="mb-0 text-muted">{{ a.description }}</p>
+                  <p class="mb-0 text-muted" [innerHTML]="getHtml(a.description)"></p>
                 </li>
               }
             </ul>
