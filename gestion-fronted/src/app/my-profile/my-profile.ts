@@ -44,7 +44,7 @@ export class MyProfile implements OnInit {
           localStorage.setItem('student', JSON.stringify(data));
         }
 
-        this.cdr.detectChanges(); 
+        this.cdr.detectChanges();
       },
       error: (err) => {
         console.error('Error loading profile:', err);
@@ -92,7 +92,7 @@ export class MyProfile implements OnInit {
           error: (err) => {
             console.error('Error deleting account:', err);
             const errorMsg =
-              err.error?.message || 'Could not delete your account. Please try again.';
+              err.error?.message || 'Could not delete your account. You are already participating in a plan.';
             Swal.fire('Error', errorMsg, 'error');
           },
         });
